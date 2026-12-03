@@ -1,77 +1,61 @@
 # Vercel demo, written for a first deploy
 
-This page is a checklist. It does not deploy anything. The owner approved a Pro budget of about $20 per month in principle, and wants a link that can stay up until 6 May 2027. He has not approved starting the paid subscription or pressing Deploy. He will create the Vercel account himself and connect only `https://github.com/mahdimohmmed97-commits/eduflow-agent`.
+This page is a checklist. It does not deploy anything. The owner approved a Pro budget of about $20 per month in principle, and wants a judge link that can stay up until 6 May 2027. He has not approved starting the paid subscription or running a deploy. He will create the Vercel account himself.
 
-Do not run `vercel`, `vercel link`, or `vercel deploy`. Do not change the GitHub default branch. `main` stays `c3f21387f75d6e61b9a27833c46fc7a765b15763`. The app to host is `cursor/eduflow-agent-prototype-a5df`.
+As of 28 November 2026, GitHub `main` is `c45d40f6c07c12e27efb1264885d51e2db041d4a` and contains the app (PR #1, including Phase 9). Deploy from the current `main` branch, not from `cursor/eduflow-agent-prototype-a5df` and not from an older commit such as `af2467d`. Do not change the GitHub default branch; it stays `main`. Later commits on `main` are also the app: check out current `main` at deploy time, and confirm the SHA is `c45d40f6c07c12e27efb1264885d51e2db041d4a` or a descendant of it.
 
-`vercel.json` is not in this repository. Vercel detects Next.js. A file that turned deployments off would also block the branch we want, so it is not added.
+The recommended path is a one-off CLI production deploy from that checkout, authenticated with a temporary team-scoped token. Do not connect the GitHub repository to Vercel for automatic deploys unless the owner approves that separately. A Git link would deploy later pushes, including this repository’s pull requests, without a further yes.
+
+`vercel.json` is not in this repository. Vercel detects Next.js. Do not add an ignore-build rule that skips `main`; that was for the old plan of hosting only the prototype branch. `.vercel/` is gitignored and must not be committed.
+
+Do not run `vercel`, `vercel link`, or `vercel deploy` until the owner is ready to pay and has approved the first deploy.
 
 ## What the hosted copy is
 
 - Next.js, no database, no login, fictional seed in `lib/seed.ts`.
-- Add no environment variables for the demo. `AI_PROVIDER` stays unset or `none`. With no key, `POST /api/agent` returns `source: "template"` and the badge says **Local template draft** / **مسودة من القالب المحلي**.
+- Add no environment variables for the demo. Leave `AI_PROVIDER` unset on Vercel, or set it to `none` if a value is required. With the default, `POST /api/agent` returns `source: "template"` and the badge says **Local template draft** / **مسودة من القالب المحلي**.
+- A key alone never turns a provider on. A model is called only if the owner later sets `AI_PROVIDER` to `openai` or `anthropic` and adds that provider’s key. Do not add keys for this demo.
 - `POST /api/approve` never sends.
-- A model is called only later, and only if the owner sets `AI_PROVIDER` to `openai` or `anthropic` and adds that provider’s key. Do not do that for this demo.
 
-## 1. Deploy the prototype branch, not main
+## 1. Deploy current main with the CLI, no Git auto-deploy
 
-Read on 20 November 2026.
+The old plan was to import the GitHub repo and host `cursor/eduflow-agent-prototype-a5df` (or commit `af2467d`) because `main` was still the initial README at `c3f21387f75d6e61b9a27833c46fc7a765b15763`. That is no longer true. Do not set Production Branch Tracking to the prototype branch. Do not add an Ignored Build Step that builds only that branch and cancels `main`.
 
-https://vercel.com/docs/git says a new project’s production branch is chosen in this order:
-
-> The `main` branch.
-> If not present, the `master` branch.
-> If not present, the Git repository's default branch.
-
-The same page says that after you pick the repository you configure the project, and then:
-
-> When your settings are correct, you can select the Deploy button to initiate a deployment.
-
-The import screen described there sets the name, framework, root, build settings, and environment variables. It does not list a production-branch field. So the Deploy button on import builds `main`. That is a real deploy. Do not press it until the owner accepts that first build.
-
-Changing the production branch is documented after the project exists, on https://vercel.com/docs/git :
-
-> On the Environments page in the Project Settings, you can change your production branch:
-> Click on the Production environment and go to Branch Tracking
-> Change the name of the branch and click Save
->
-> Whenever a new commit is then pushed to the branch you configured here, a production deployment will be created for you.
-
-Saving that setting does not, in the text above, deploy by itself. The next push to `cursor/eduflow-agent-prototype-a5df` does. Flag that push.
-
-A preview of one branch, without making it production, is also documented on that page under “Creating a deployment from a Git reference”:
-
-> Branch-Based Deployments: Provide the full name or URL of a branch when you want to build the most recent changes from that specific branch
-> Select Create Deployment. Vercel will build and deploy your commit or branch as usual
-
-That button is a deploy. Use it only after the owner says to deploy. If the production branch is still `main`, this branch deploy is a Preview. The preview URL can be the judge link. It does not merge anything into `main`.
-
-Ignored Build Step, https://vercel.com/docs/project-configuration/project-settings :
-
-> If the command exits with code `1`, the build continues as normal
-> If the command exits with code `0`, the build is immediately aborted, and the deployment state is set to `CANCELED`
->
-> Canceled builds are counted as full deployments as they execute a build command in the build step.
-
-A custom command that continues only for the prototype branch:
-
-```bash
-if [ "$VERCEL_GIT_COMMIT_REF" = "cursor/eduflow-agent-prototype-a5df" ]; then exit 1; else exit 0; fi
-```
-
-Put that in Project Settings, Build and Deployment, Ignored Build Step, Custom. Exit 1 builds. Exit 0 cancels. A push to `main` still creates a deployment and then cancels the build, and that canceled build can count toward the quota. It does not change GitHub.
+https://vercel.com/docs/projects/deploy-from-cli and https://vercel.com/docs/cli/deploying-from-cli describe a CLI deploy. https://vercel.com/docs/accounts/access-tokens describes tokens. The first deployment of a new project is a production deployment even without `--prod`; still pass `--prod` so the intent is explicit.
 
 ### Recommended path
 
 1. Create the Vercel account and the Pro plan only when the owner is ready to pay. Stop there if he is not.
-2. Import only this repository. On the import screen, add no environment variables. Framework: Next.js. Node.js: 22.x, the version in `.github/workflows/ci.yml`. Install: `npm ci`. Build: `npm run build`. Leave Start empty. Vercel serves the Next.js build. `npm start` is only for a local check.
-3. Do not press Deploy yet. If the screen has no other way to save the project, stop and ask the owner. Pressing Deploy builds `main`, which is the old README, not this app.
-4. After a project exists, set Ignored Build Step to the command above so later pushes to `main` do not finish a build.
-5. Set Production, Branch Tracking, to `cursor/eduflow-agent-prototype-a5df`. Do not change GitHub’s default branch.
-6. When the owner approves the deploy, use Deployments, Create Deployment, and enter the branch `cursor/eduflow-agent-prototype-a5df`. If step 5 is already saved, a push to that branch also creates a production deployment. Either one is the deploy. Wait for his yes.
-7. Open the URL and run the checklist below. If the first URL is a Preview, that is enough for judges. Production is only the branch named in Branch Tracking.
+2. Create an empty project in the dashboard, or let the first `vercel link` create it. Do not use Import Git Repository, and do not connect `https://github.com/mahdimohmmed97-commits/eduflow-agent`, unless the owner has approved a Git auto-deploy link. On the project, add no environment variables. Framework: Next.js. Node.js: 22.x, the version in `.github/workflows/ci.yml`. Install: `npm ci`. Build: `npm run build`. Leave Start empty. Vercel serves the Next.js build. `npm start` is only for a local check.
+3. Create a temporary team-scoped token on the Account Tokens page, https://vercel.com/account/settings/tokens (from the personal account, not while a team is selected in the top-left switcher):
+   - Name it for this one deploy, for example `eduflow-main-deploy`.
+   - Scope: the team that owns the project, then All Projects. That is a team-scoped token. Do not choose Full Account. If the project already exists, a project-scoped token (the same team, then that one project) is narrower and also acceptable.
+   - Choose a short expiration, then Create. Copy the value immediately; Vercel shows it only once. It starts with `vcp_`. Treat it as a secret: do not commit it, put it in the repo, or paste it into screenshots or logs.
+4. On a machine the owner controls, check out current `main` of this repository and confirm the commit:
 
-Do not deploy `main` on purpose. If import already built it before the ignore rule existed, delete that deployment after the prototype URL works. Deleting is covered below. It does not change Git.
+   ```bash
+   git fetch origin
+   git checkout main
+   git pull --ff-only origin main
+   git merge-base --is-ancestor c45d40f6c07c12e27efb1264885d51e2db041d4a HEAD && git rev-parse HEAD
+   ```
+
+   The last command should print the current `main` SHA and exit 0. If it exits 1, stop; that checkout is not the app that landed on `main` on 28 November 2026.
+5. When the owner approves the deploy, link the local checkout to the Vercel project if it is not already linked, then deploy production. Prefer the environment variable over `--token`, so the token is less likely to appear in a process list or shell history:
+
+   ```bash
+   export VERCEL_TOKEN="…"   # the token from step 3; never commit this
+   npx vercel@latest link --yes --scope <team-slug>
+   npx vercel@latest deploy --prod --scope <team-slug>
+   unset VERCEL_TOKEN
+   ```
+
+   `vercel link` writes `.vercel/`, which is gitignored. Do not add it to the commit. Add no environment variables during link or deploy.
+6. Revoke the token on the Account Tokens page as soon as the deploy finishes, even if it has not reached its expiry.
+7. Open the `*.vercel.app` URL and run the checklist below. Keep that URL live until 6 May 2027. Pausing, deleting, or disconnecting is covered in section 5; do not do those before the competition ends unless something is wrong.
+8. Leave Git disconnected so later pushes do not deploy. If the owner later approves a Vercel–GitHub auto-deploy link, connect only this repository, keep GitHub’s default branch as `main`, and set Production Branch Tracking to `main` (not `cursor/eduflow-agent-prototype-a5df`). That link is a separate yes; it is not part of the first deploy.
+
+If a Git import already ran under the old plan and built the README-only `main` or tracked the prototype branch, disconnect Git, then use the CLI steps above from current `main`. Delete the stale deployment after the new URL works. Deleting is covered below. None of this changes GitHub.
 
 ## 2. What Pro can cost beyond $20
 
@@ -115,7 +99,7 @@ https://vercel.com/docs/spend-management :
 
 > Pausing only affects production deployments.
 
-Seats and add-ons are monthly charges and, on that page, are not what the metered budget stops. Do not add seats. Do not add Password Protection. Use a Shareable Link if judges need access through Deployment Protection. A public preview has no login on the two POST routes.
+Seats and add-ons are monthly charges and, on that page, are not what the metered budget stops. Do not add seats. Do not add Password Protection. Use a Shareable Link if judges need access through Deployment Protection. A public site has no login on the two POST routes.
 
 ### Settings to turn on before sharing the link
 
@@ -126,6 +110,8 @@ Seats and add-ons are monthly charges and, on that page, are not what the metere
 - No Observability Plus, no analytics plus, no extra domain, no extra seats.
 
 This app does not measure a dollar cost per task. With no model key there is no model invoice from this repository.
+
+Keep the spend caps in place for as long as the judge link is live (until 6 May 2027).
 
 ## 3. Build with no keys
 
@@ -149,29 +135,28 @@ Desktop (about 1280×800) and a phone width (390×844), in Arabic and in English
 
 ## 5. How to stop it
 
-Fetched 20 November 2026. These actions do not change GitHub `main`.
+Fetched 20 November 2026. These actions do not change GitHub `main`. Until 6 May 2027, pause or delete only if something is wrong or the owner wants the demo taken down.
 
-- Instant rollback, https://vercel.com/docs/instant-rollback : on the project overview, Instant Rollback, pick an earlier production deployment, Confirm Rollback. “The rollback happens instantaneously.” Afterward, new pushes do not replace that deployment until you promote one again.
+- Instant rollback, https://vercel.com/docs/instant-rollback : on the project overview, Instant Rollback, pick an earlier production deployment, Confirm Rollback. “The rollback happens instantaneously.” Afterward, new pushes do not replace that deployment until you promote one again. With no Git link, new pushes to GitHub also do not deploy.
 - Pause the project, https://vercel.com/docs/projects/managing-projects : Settings, General, Pause Project. Visitors then see `503 DEPLOYMENT_PAUSED`. Resume is on the same page. Pause stops production traffic. It does not delete the project.
 - Spend pause, https://vercel.com/docs/spend-management : a project budget with Pause production stops that project when the budget is reached. It can lag by a few minutes.
 - Deployment Protection: leave Vercel Authentication on, and share a Shareable Link, if the dashboard offers it. Turning protection off makes the site public. Do not buy Password Protection.
 - Delete one deployment, https://vercel.com/docs/deployments/managing-deployments : Deployments, open the deployment, …, Delete. “Deleting a deployment prevents you from using instant rollback on it.”
 - Delete the project, https://vercel.com/docs/projects/managing-projects : Settings, General, Delete Project, type the name. This deletes deployments, domains, environment variables, and settings.
-- Disconnect Git, https://vercel.com/docs/project-configuration/git-settings : Settings, Git, Connected Git Repository, Disconnect. New pushes then do not deploy. The current URL can stay up until you pause or delete it.
+- Disconnect Git, https://vercel.com/docs/project-configuration/git-settings : Settings, Git, Connected Git Repository, Disconnect. Use this if a Git link was added earlier. New pushes then do not deploy. The current URL can stay up until you pause or delete it.
 
 If something looks wrong, pause first. Delete the project only if the owner wants it gone.
 
 ## 6. A model later, still off today
 
-`.env.example` has `AI_PROVIDER=none`, empty `OPENAI_API_KEY`, empty `ANTHROPIC_API_KEY`, `OPENAI_MODEL=gpt-4o-mini`, and `ANTHROPIC_MODEL=claude-sonnet-4-5`. No real key is in the repo.
+`.env.example` has `AI_PROVIDER=none`, empty `OPENAI_API_KEY`, empty `ANTHROPIC_API_KEY`, `OPENAI_MODEL=gpt-6-luna`, and `ANTHROPIC_MODEL=claude-haiku-5-5`. No real key is in the repo. A key in `.env.example` is never filled in, and a key alone never enables a provider.
 
 `lib/model-provider.ts` chooses the call:
 
-- `none`, `off`, an unknown value, or a selected provider with an empty key: local template, no network.
+- `none`, `off`, an unknown value, a missing `AI_PROVIDER`, or a selected provider with an empty key: local template, no network.
 - `openai` plus `OPENAI_API_KEY`: `https://api.openai.com/v1/chat/completions` only.
 - `anthropic` plus `ANTHROPIC_API_KEY`: `https://api.anthropic.com/v1/messages` only. Confirm the model id on Anthropic’s site before enabling it. A rejected model falls back to the template.
-- An empty `AI_PROVIDER` with only `OPENAI_API_KEY` still calls OpenAI, so an older local note keeps working. An Anthropic key does nothing until `AI_PROVIDER=anthropic`.
 
-Any model text still goes through `resultFromModel`. Unsafe or ungrounded text is replaced by the template. The teacher still approves before the card says approved, and approval still does not send.
+Any model text still goes through validation. Unsafe or ungrounded text is replaced by the template. The teacher still approves before the card says approved, and approval still does not send.
 
 Do not set either key on Vercel for the public demo.
